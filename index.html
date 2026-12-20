@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171722">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Vocal Room — モバイル</title>
+</head>
+<body>
+  <header><img src="./icon-192.png" alt=""><div><strong>Vocal Room</strong><small>個人用カラオケ</small></div><button id="install">追加方法</button></header>
+  <main>
+    <section id="library">
+      <div class="hero"><small>KARAOKE STUDIO</small><h1>いつでも、<br>カラオケ。</h1><p>PC で生成した曲を読み込んで歌えます。</p>
+        <label class="primary">曲を読み込む<input type="file" id="import" multiple hidden></label>
+      </div>
+      <div class="section"><h2>曲のライブラリ</h2><span id="count">0 曲</span></div>
+      <input id="search" type="search" placeholder="曲名で検索" aria-label="曲名で検索">
+      <div id="songs"></div>
+    </section>
+    <section id="history" hidden><div class="section"><h2>採点履歴</h2><button id="backup">履歴を保存</button></div><div id="plays"></div></section>
+  </main>
+  <nav><button class="active" data-page="library">♫<span>ライブラリ</span></button><button data-page="history">◷<span>採点履歴</span></button></nav>
+  <dialog id="player"><div class="heading"><div><small>KARAOKE PLAYER</small><h2 id="songTitle"></h2></div><button id="close" aria-label="閉じる">×</button></div>
+    <div class="stage"><small id="status">待機中</small><div id="currentLine">準備ができたら歌いましょう</div><div id="nextLine"></div></div>
+    <div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+    <div class="actions"><button class="primary" id="start">マイクで歌う</button><button id="preview">伴奏を試聴</button><button id="finish" disabled>終了して採点</button></div>
+    <p class="hint">マイクを許可してください。イヤホンを推奨します。</p>
+    <div id="result" hidden></div><audio id="audio" playsinline></audio>
+  </dialog>
+  <dialog id="help"><div class="heading"><h2>ホーム画面に追加</h2><button id="closeHelp" aria-label="閉じる">×</button></div>
+    <p>iPhone は Safari の共有メニューから「ホーム画面に追加」を選びます。</p>
+    <p>Android は Chrome のメニューから「アプリをインストール」を選びます。</p>
+    <p class="hint">曲と履歴はこのブラウザーの端末内に保存されます。ブラウザーのデータを消すと失われることがあります。</p>
+  </dialog>
+  <div id="notice" role="status"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
