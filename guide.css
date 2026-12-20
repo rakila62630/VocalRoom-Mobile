@@ -1,0 +1,10 @@
+.guide-panel{margin:0 0 12px;border:1px solid #493b59;border-radius:14px;overflow:hidden;background:#161422}
+.guide-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;color:#d9c7f3;font-size:12px;font-weight:700}
+.guide-heading span:last-child{color:#efce94;font-size:11px}
+.guide-panel canvas{display:block;width:100%;height:145px}
+.guide-legend{display:flex;gap:12px;flex-wrap:wrap;padding:7px 12px;color:#aaa1bb;font-size:10px}
+.guide-legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.guide-legend .target{background:#bd9df5}.guide-legend .voice{background:#7cf2b5}.guide-legend .off{background:#ffc477}
+.lyric-fill{--progress:0%;color:#f0e8fa;background:linear-gradient(to right,#ffdb78 0%,#ffdb78 var(--progress),#f0e8fa var(--progress),#f0e8fa 100%);background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.score-fraction{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.guide-panel canvas{height:126px}.guide-legend{gap:8px}}

@@ -3,6 +3,7 @@ const el = (tag, cls, text) => { const n=document.createElement(tag); if(cls)n.c
 let noticeTimer;
 function notice(text){$('notice').textContent=text;$('notice').style.display='block';clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').style.display='none',4500)}
 function clock(t){t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
+function points(n){return n+' / 100 点'}
 const database = new Promise((resolve,reject)=>{
   const r=indexedDB.open('vocal-room-mobile',1);
   r.onupgradeneeded=()=>{r.result.createObjectStore('songs',{keyPath:'id'});r.result.createObjectStore('plays',{keyPath:'id'})};
@@ -46,7 +47,7 @@ $('import').onchange=async e=>{
 };
 function metrics(r){
   const box=el('div','metrics');
-  for(const [label,v] of [['音程',r.pitch+'点'],['リズム',r.rhythm+'点'],['表現',r.expression+'点'],['ビブラート',r.vibrato+'区間'],['しゃくり',r.scoop+'区間'],['こぶし',r.kobushi+'区間']])
+  for(const [label,v] of [['音程',points(r.pitch)],['リズム',points(r.rhythm)],['表現',points(r.expression)],['ビブラート',r.vibrato+'区間'],['しゃくり',r.scoop+'区間'],['こぶし',r.kobushi+'区間']])
     box.append(el('span','metric',label+' '+v));
   return box;
 }
@@ -55,7 +56,7 @@ async function loadHistory(){
   try{
     const plays=(await store('plays','getAll')).sort((a,b)=>b.created-a.created);
     if(!plays.length){list.append(el('div','empty','採点履歴はまだありません'));return}
-    for(const r of plays){const row=el('div','play'),info=el('div','info');info.append(el('div','name',r.title),el('small','',new Date(r.created).toLocaleString('ja-JP')),metrics(r));row.append(info,el('div','points',r.total+' 点'));list.append(row)}
+    for(const r of plays){const row=el('div','play'),info=el('div','info');info.append(el('div','name',r.title),el('small','',new Date(r.created).toLocaleString('ja-JP')),metrics(r));row.append(info,el('div','points score-fraction',points(r.total)));list.append(row)}
   }catch{notice('履歴を読み込めませんでした')}
 }
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
@@ -77,11 +78,12 @@ if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)$('ins
 if('serviceWorker' in navigator&&isSecureContext)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 
 const audio=$('audio'),player=$('player');
+const guide=new KaraokeGuide($('guideCanvas'),$('currentLine'),$('nextLine'),$('guideNote'));
 let stream=null,ctx=null,analyser=null,timer=null,samples=[],singing=false,preview=false;
 function openPlayer(s){
   selected=s;songUrl=URL.createObjectURL(s.audio);audio.src=songUrl;
   $('songTitle').textContent=s.title;$('duration').textContent=clock(s.duration);$('elapsed').textContent='0:00';
-  $('status').textContent='待機中';$('currentLine').textContent='準備ができたら歌いましょう';$('nextLine').textContent='';$('result').hidden=true;player.showModal();
+  $('status').textContent='待機中';$('result').hidden=true;guide.setSong(s.reference,s.lyrics);player.showModal();guide.start(()=>audio.currentTime);
 }
 function release(){
   clearInterval(timer);timer=null;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
@@ -91,7 +93,7 @@ function stop(){
   singing=false;preview=false;audio.pause();release();$('start').disabled=false;$('finish').disabled=true;$('preview').disabled=false;$('preview').textContent='伴奏を試聴';
 }
 $('close').onclick=()=>player.close();
-player.onclose=()=>{stop();audio.removeAttribute('src');audio.load();if(songUrl)URL.revokeObjectURL(songUrl);songUrl=null};
+player.onclose=()=>{guide.stop();stop();audio.removeAttribute('src');audio.load();if(songUrl)URL.revokeObjectURL(songUrl);songUrl=null};
 function sample(){
   if(!singing||!analyser||audio.paused)return;
   const raw=new Float32Array(analyser.fftSize);analyser.getFloatTimeDomainData(raw);
@@ -109,6 +111,7 @@ function sample(){
     for(let lag=lo+1;lag<hi;lag++)if(c[lag]>=Math.max(.65,best*.92)&&c[lag]>=c[lag-1]&&c[lag]>c[lag+1]){f=rate/lag;break}
   }
   samples.push({t:audio.currentTime,f,v:rms});
+  guide.addPitch(audio.currentTime,f);
 }
 function mean(a){return a.length?a.reduce((s,v)=>s+v,0)/a.length:0}
 function std(a){const m=mean(a);return Math.sqrt(mean(a.map(v=>(v-m)**2)))}
@@ -144,7 +147,7 @@ $('start').onclick=async()=>{
     if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error('HTTPS で開いてください');
     stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     ctx=new AudioContext();await ctx.resume();analyser=ctx.createAnalyser();analyser.fftSize=2048;ctx.createMediaStreamSource(stream).connect(analyser);
-    samples=[];audio.currentTime=0;singing=true;await audio.play();timer=setInterval(sample,80);
+    samples=[];guide.resetPitch();audio.currentTime=0;singing=true;await audio.play();timer=setInterval(sample,80);
     $('status').textContent='歌唱中';$('finish').disabled=false;$('preview').disabled=true;$('result').hidden=true;
   }catch(e){stop();$('status').textContent='待機中';notice('開始できませんでした · '+e.message)}
 };
@@ -153,7 +156,7 @@ async function finish(){
   const result=calculate(selected.reference,samples,selected.duration);stop();
   const play={...result,id:crypto.randomUUID(),song_id:selected.id,title:selected.title,created:Date.now()};
   try{
-    await store('plays','put',play);$('result').replaceChildren(el('div','points',result.total+' 点'),metrics(result),el('p','hint','履歴に保存しました'));$('result').hidden=false;$('status').textContent='採点完了';
+    await store('plays','put',play);$('result').replaceChildren(el('div','points score-fraction',points(result.total)),metrics(result),el('p','hint','履歴に保存しました'));$('result').hidden=false;$('status').textContent='採点完了';
   }catch{notice('採点履歴を保存できませんでした')}
 }
 $('finish').onclick=finish;
@@ -164,9 +167,5 @@ $('preview').onclick=async()=>{
 audio.onended=()=>{if(singing)finish();else{stop();$('status').textContent='待機中'}};
 audio.ontimeupdate=()=>{
   const t=audio.currentTime;$('elapsed').textContent=clock(t);
-  if(!selected)return;
-  const i=selected.lyrics.findIndex(l=>t>=l.start&&t<l.end);
-  if(i>=0){$('currentLine').textContent=selected.lyrics[i].text;$('nextLine').textContent=selected.lyrics[i+1]?.text||''}
-  else{$('currentLine').textContent='♪';$('nextLine').textContent=selected.lyrics.find(l=>l.start>t)?.text||''}
 };
 load();

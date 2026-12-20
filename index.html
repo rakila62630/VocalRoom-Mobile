@@ -10,6 +10,7 @@
   <link rel="apple-touch-icon" href="./icon-192.png">
   <link rel="icon" href="./icon-192.png">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./guide.css">
   <title>Vocal Room — モバイル</title>
 </head>
 <body>
@@ -27,6 +28,10 @@
   </main>
   <nav><button class="active" data-page="library">♫<span>ライブラリ</span></button><button data-page="history">◷<span>採点履歴</span></button></nav>
   <dialog id="player"><div class="heading"><div><small>KARAOKE PLAYER</small><h2 id="songTitle"></h2></div><button id="close" aria-label="閉じる">×</button></div>
+    <div class="guide-panel"><div class="guide-heading"><span>音程バー</span><span id="guideNote">目標 —</span></div>
+      <canvas id="guideCanvas" role="img" aria-label="音程ガイド"></canvas>
+      <div class="guide-legend"><span><i class="target"></i>ガイド</span><span><i class="voice"></i>声が一致</span><span><i class="off"></i>声がずれています</span></div>
+    </div>
     <div class="stage"><small id="status">待機中</small><div id="currentLine">準備ができたら歌いましょう</div><div id="nextLine"></div></div>
     <div class="time"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
     <div class="actions"><button class="primary" id="start">マイクで歌う</button><button id="preview">伴奏を試聴</button><button id="finish" disabled>終了して採点</button></div>
@@ -39,6 +44,7 @@
     <p class="hint">曲と履歴はこのブラウザーの端末内に保存されます。ブラウザーのデータを消すと失われることがあります。</p>
   </dialog>
   <div id="notice" role="status"></div>
+  <script src="./guide.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
